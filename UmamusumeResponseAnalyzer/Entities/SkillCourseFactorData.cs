@@ -1,5 +1,6 @@
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using System.Globalization;
 
 namespace UmamusumeResponseAnalyzer.Entities
 {
@@ -15,7 +16,8 @@ namespace UmamusumeResponseAnalyzer.Entities
             List<JArray>? skills = null,
             Dictionary<string, CourseTierTable>? per = null,
             Dictionary<string, string>? factors = null,
-            List<int>? inhIds = null)
+            List<int>? inhIds = null,
+            Dictionary<string, string>? seasons = null)
         {
             Meta = meta ?? new CourseFactorMeta();
             Courses = courses ?? [];
@@ -23,6 +25,7 @@ namespace UmamusumeResponseAnalyzer.Entities
             Per = per ?? [];
             Factors = factors ?? [];
             InhIds = inhIds ?? [];
+            Seasons = seasons ?? [];
 
             SkillIndex = [];
             for (var i = 0; i < Skills.Count; i++)
@@ -37,6 +40,9 @@ namespace UmamusumeResponseAnalyzer.Entities
         public Dictionary<string, string> Factors { get; }
         public List<int> InhIds { get; }
 
+        /// <summary>技能 id → 站点赛季原文（「春天」「秋或冬」「春或樱花季」）；无赛季标记的技能不在表里</summary>
+        public Dictionary<string, string> Seasons { get; }
+
         /// <summary>技能 id → skills 数组下标</summary>
         public Dictionary<int, int> SkillIndex { get; }
 
@@ -48,6 +54,14 @@ namespace UmamusumeResponseAnalyzer.Entities
             var pos = index * 4 + style;
             return pos >= 0 && pos < table.T.Length ? table.T[pos] : null;
         }
+
+        /// <summary>取技能赛季原文（如「春天」「秋或冬」），无赛季标记返回 null</summary>
+        public string? GetSeason(int skillId)
+            => Seasons.TryGetValue(skillId.ToString(CultureInfo.InvariantCulture), out var season) ? season : null;
+
+        /// <summary>技能在指定赛季是否可用：「秋或冬」这类多值原文按字包含判断；season 为空或无赛季标记的技能恒可用</summary>
+        public bool IsAvailableInSeason(int skillId, string? season)
+            => string.IsNullOrEmpty(season) || GetSeason(skillId) is not { Length: > 0 } s || s.Contains(season, StringComparison.Ordinal);
 
         /// <summary>取赛道中文名</summary>
         public string? GetCourseName(string courseId)
