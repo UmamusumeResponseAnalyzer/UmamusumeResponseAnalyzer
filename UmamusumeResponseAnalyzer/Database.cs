@@ -37,6 +37,8 @@ namespace UmamusumeResponseAnalyzer
         internal const string SKILL_UPGRADE_SPECIALITY_FILEPATH = "skill_upgrade_speciality.br";
         internal const string SADDLE_IDS_FILEPATH = "wins_saddle.br";
         internal const string SUCCESSION_RELATION_FILEPATH = "succession_relation.br";
+        internal const string COURSE_FACTOR_FILEPATH = "skill_course_factor.br";
+        internal const string CHAMPION_MEETING_FILEPATH = "skill_champion_meeting.br";
         #endregion
         #region Properties
         /// <summary>
@@ -174,6 +176,14 @@ namespace UmamusumeResponseAnalyzer
         /// </summary>
         public static IReadOnlyList<int> SaddleIds => Current.SaddleIds;
         public static SuccessionRelationTable SuccessionRelation => Current.SuccessionRelation;
+        /// <summary>
+        /// 各赛道各跑法的技能档位（覆盖当期大赛与竞技场）
+        /// </summary>
+        public static SkillCourseFactorData SkillCourseFactor => Current.SkillCourseFactor;
+        /// <summary>
+        /// 各赛道各跑法的技能马身收益（覆盖当期大赛与往期大赛）
+        /// </summary>
+        public static SkillChampionMeetingData SkillChampionMeeting => Current.SkillChampionMeeting;
         #endregion
         public static Task<DatabaseAvailability> Initialize() => Task.FromResult(Initialize(out _));
 
@@ -189,9 +199,12 @@ namespace UmamusumeResponseAnalyzer
             var factorIds = Deserialize<Dictionary<int, string>>(Path.Combine(dataDirectory, FACTOR_IDS_FILEPATH), failures);
             var saddleIds = Deserialize<int[]>(Path.Combine(dataDirectory, SADDLE_IDS_FILEPATH), failures);
             var succession = Deserialize<SuccessionRelationTable>(Path.Combine(dataDirectory, SUCCESSION_RELATION_FILEPATH), failures);
+            var courseFactor = Deserialize<SkillCourseFactorData>(Path.Combine(dataDirectory, COURSE_FACTOR_FILEPATH), failures);
+            var championMeeting = Deserialize<SkillChampionMeetingData>(Path.Combine(dataDirectory, CHAMPION_MEETING_FILEPATH), failures);
 
             if (events is null || names is null || skills is null || skillUpgrade is null
-                || talentSkill is null || factorIds is null || saddleIds is null || succession is null)
+                || talentSkill is null || factorIds is null || saddleIds is null || succession is null
+                || courseFactor is null || championMeeting is null)
             {
                 errorDetails = string.Join(Environment.NewLine + Environment.NewLine, failures);
                 return DatabaseAvailability.Unavailable;
@@ -223,7 +236,9 @@ namespace UmamusumeResponseAnalyzer
                     talentSkill.ToFrozenDictionary(),
                     factorIds.ToFrozenDictionary(),
                     Array.AsReadOnly([.. saddleIds]),
-                    succession);
+                    succession,
+                    courseFactor,
+                    championMeeting);
                 Volatile.Write(ref snapshot, next);
                 errorDetails = null;
                 return DatabaseAvailability.Ready;
@@ -288,7 +303,9 @@ namespace UmamusumeResponseAnalyzer
         FrozenDictionary<int, TalentSkillData[]> TalentSkill,
         FrozenDictionary<int, string> FactorIds,
         IReadOnlyList<int> SaddleIds,
-        SuccessionRelationTable SuccessionRelation);
+        SuccessionRelationTable SuccessionRelation,
+        SkillCourseFactorData SkillCourseFactor,
+        SkillChampionMeetingData SkillChampionMeeting);
 
     public class NullableIntStringDictionary : Dictionary<int, string>
     {
