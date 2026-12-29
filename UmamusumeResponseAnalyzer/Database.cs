@@ -212,6 +212,11 @@ namespace UmamusumeResponseAnalyzer
 
             try
             {
+                if (courseFactor.Meta.SourceVersion != championMeeting.Meta.SourceVersion)
+                    throw new InvalidDataException(
+                        $"{COURSE_FACTOR_FILEPATH} meta.sourceVersion={courseFactor.Meta.SourceVersion}, " +
+                        $"{CHAMPION_MEETING_FILEPATH} meta.sourceVersion={championMeeting.Meta.SourceVersion}");
+
                 var unknownSkillUpgradeConditions = talentSkill.Values
                     .SelectMany(x => x)
                     .SelectMany(x => x.UpgradeSkills.Values)

@@ -9,15 +9,40 @@ namespace UmamusumeResponseAnalyzer.Entities
     {
         [JsonConstructor]
         public SkillChampionMeetingData(
-            ChampionMeetingMeta? meta = null,
-            Dictionary<string, Dictionary<int, Dictionary<int, double>>>? body = null,
-            Dictionary<string, Dictionary<int, Dictionary<int, double>>>? score = null,
-            Dictionary<string, Dictionary<int, Dictionary<int, double[]>>>? range = null)
+            ChampionMeetingMeta meta,
+            Dictionary<string, Dictionary<int, Dictionary<int, double>>> body,
+            Dictionary<string, Dictionary<int, Dictionary<int, double>>> score,
+            Dictionary<string, Dictionary<int, Dictionary<int, double[]>>> range)
         {
-            Meta = meta ?? new ChampionMeetingMeta();
-            Body = body ?? [];
-            Score = score ?? [];
-            Range = range ?? [];
+            if (meta is not { Kind: "skill_champion_meeting", Schema: 1 } || string.IsNullOrWhiteSpace(meta.SourceVersion))
+                throw new JsonSerializationException($"meta: kind={meta?.Kind}, schema={meta?.Schema}, sourceVersion={meta?.SourceVersion}");
+            if (meta.BodySource is not ("precomputed" or "simulator"))
+                throw new JsonSerializationException($"meta.bodySource={meta.BodySource}");
+            if (body is not { Count: > 0 } || score?.Count != body.Count || range?.Count != body.Count)
+                throw new JsonSerializationException($"body={body?.Count}, score={score?.Count}, range={range?.Count}");
+
+            foreach (var (courseId, lengths) in body)
+            {
+                if (lengths is not { Count: 4 }
+                    || !score.TryGetValue(courseId, out var scores) || scores is not { Count: 4 }
+                    || !range.TryGetValue(courseId, out var ranges) || ranges is not { Count: 4 })
+                    throw new JsonSerializationException($"body/score/range: {courseId}");
+
+                for (var style = 0; style < 4; style++)
+                {
+                    if (lengths.GetValueOrDefault(style) is not { Count: > 0 }
+                        || scores.GetValueOrDefault(style) is null
+                        || ranges.GetValueOrDefault(style) is not { } intervals)
+                        throw new JsonSerializationException($"body/score/range: {courseId}[{style}]");
+                    foreach (var (skillId, interval) in intervals)
+                        if (interval is not [var low, var high] || !double.IsFinite(low) || !double.IsFinite(high) || low > high)
+                            throw new JsonSerializationException($"range.{courseId}[{style}][{skillId}]");
+                }
+            }
+            Meta = meta;
+            Body = body;
+            Score = score;
+            Range = range;
         }
 
         public ChampionMeetingMeta Meta { get; }
@@ -47,8 +72,7 @@ namespace UmamusumeResponseAnalyzer.Entities
         public (double Low, double High)? GetRange(string courseId, int style, int skillId)
             => Range.TryGetValue(courseId, out var byStyle)
                && byStyle.TryGetValue(style, out var bySkill)
-               && bySkill.TryGetValue(skillId, out var value)
-               && value.Length >= 2 ? (value[0], value[1]) : null;
+               && bySkill.TryGetValue(skillId, out var value) ? (value[0], value[1]) : null;
     }
 
     public sealed class ChampionMeetingMeta
@@ -56,6 +80,8 @@ namespace UmamusumeResponseAnalyzer.Entities
         public int Schema { get; set; }
         public string Kind { get; set; } = string.Empty;
         public string SourceVersion { get; set; } = string.Empty;
+        /// <summary>马身与浮动数据来源，precomputed 为站点预计算，simulator 为模拟器计算。</summary>
+        public string BodySource { get; set; } = string.Empty;
         public string EngineHash { get; set; } = string.Empty;
         public string BuiltAt { get; set; } = string.Empty;
         public Dictionary<string, string> FetchedAt { get; set; } = [];

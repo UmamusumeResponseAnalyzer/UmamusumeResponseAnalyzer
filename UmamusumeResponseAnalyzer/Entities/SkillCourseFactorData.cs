@@ -11,26 +11,39 @@ namespace UmamusumeResponseAnalyzer.Entities
     {
         [JsonConstructor]
         public SkillCourseFactorData(
-            CourseFactorMeta? meta = null,
-            List<JArray>? courses = null,
-            List<JArray>? skills = null,
-            Dictionary<string, CourseTierTable>? per = null,
+            CourseFactorMeta meta,
+            List<JArray> courses,
+            List<JArray> skills,
+            Dictionary<string, CourseTierTable> per,
             Dictionary<string, string>? factors = null,
             List<int>? inhIds = null,
             Dictionary<string, string>? seasons = null)
         {
-            Meta = meta ?? new CourseFactorMeta();
-            Courses = courses ?? [];
-            Skills = skills ?? [];
-            Per = per ?? [];
+            if (meta is not { Kind: "skill_course_factor", Schema: 1 } || string.IsNullOrWhiteSpace(meta.SourceVersion))
+                throw new JsonSerializationException($"meta: kind={meta?.Kind}, schema={meta?.Schema}, sourceVersion={meta?.SourceVersion}");
+            if (courses is not { Count: > 0 } || skills is not { Count: > 0 } || per is not { Count: > 0 })
+                throw new JsonSerializationException($"courses={courses?.Count}, skills={skills?.Count}, per={per?.Count}");
+
+            Meta = meta;
+            Courses = courses;
+            Skills = skills;
+            Per = per;
             Factors = factors ?? [];
             InhIds = inhIds ?? [];
             Seasons = seasons ?? [];
 
             SkillIndex = [];
             for (var i = 0; i < Skills.Count; i++)
-                if (Skills[i].Count > 0)
-                    SkillIndex[Skills[i][0].Value<int>()] = i;
+            {
+                if (Skills[i] is not { Count: > 0 } row || row[0].Value<int?>() is not int id || !SkillIndex.TryAdd(id, i))
+                    throw new JsonSerializationException($"skills[{i}][0]");
+            }
+            foreach (var (courseId, table) in Per)
+                if (table?.T?.Length != Skills.Count * 4)
+                    throw new JsonSerializationException($"per.{courseId}.t.Length={table?.T?.Length}, skills.Count={Skills.Count}");
+            for (var i = 0; i < Courses.Count; i++)
+                if (Courses[i] is not { Count: >= 2 } row || row[0].Value<string>() is not string id || !Per.ContainsKey(id))
+                    throw new JsonSerializationException($"courses[{i}]");
         }
 
         public CourseFactorMeta Meta { get; }
@@ -46,13 +59,12 @@ namespace UmamusumeResponseAnalyzer.Entities
         /// <summary>技能 id → skills 数组下标</summary>
         public Dictionary<int, int> SkillIndex { get; }
 
-        /// <summary>取某赛道某跑法下技能的档位字符（S/A/B/C/-），赛道或技能不在表里返回 null</summary>
+        /// <summary>取技能档位（S/A/B/C/-）。跑法按站点编号（0 逃、1 先、2 差、3 追），越界或无记录返回 null。</summary>
         public char? GetTier(string courseId, int style, int skillId)
         {
-            if (!Per.TryGetValue(courseId, out var table) || !SkillIndex.TryGetValue(skillId, out var index))
+            if (style is < 0 or > 3 || !Per.TryGetValue(courseId, out var table) || !SkillIndex.TryGetValue(skillId, out var index))
                 return null;
-            var pos = index * 4 + style;
-            return pos >= 0 && pos < table.T.Length ? table.T[pos] : null;
+            return table.T[index * 4 + style];
         }
 
         /// <summary>取技能赛季原文（如「春天」「秋或冬」），无赛季标记返回 null</summary>
