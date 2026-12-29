@@ -135,7 +135,9 @@ namespace UmamusumeResponseAnalyzer
                     Download(progress, I18N_DownloadFactorIdsInstruction, Database.FACTOR_IDS_FILEPATH, token),
                     Download(progress, I18N_DownloadSkillUpgradeSpecialityInstruction, Database.SKILL_UPGRADE_SPECIALITY_FILEPATH, token),
                     Download(progress, Database.SADDLE_IDS_FILEPATH, Database.SADDLE_IDS_FILEPATH, token),
-                    Download(progress, Database.SUCCESSION_RELATION_FILEPATH, Database.SUCCESSION_RELATION_FILEPATH, token)
+                    Download(progress, Database.SUCCESSION_RELATION_FILEPATH, Database.SUCCESSION_RELATION_FILEPATH, token),
+                    Download(progress, Database.COURSE_FACTOR_FILEPATH, Database.COURSE_FACTOR_FILEPATH, token),
+                    Download(progress, Database.CHAMPION_MEETING_FILEPATH, Database.CHAMPION_MEETING_FILEPATH, token)
                 ]),
                 cancellationToken);
 

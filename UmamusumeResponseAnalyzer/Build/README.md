@@ -24,6 +24,17 @@ SDK `2026.11.6` 的 `Database.StatusToPoint(int status)` 计算单项属性的�
 
 从 `List<int>` 属性接口迁移的插件应将 `Database.StatusToPoint[value]` 改为 `Database.StatusToPoint(value)`，并使用配套 Host 源码生成的 SDK 重新编译。Host 不保留旧属性接口，已编译的旧调用方不能直接加载此变更。
 
+## 技能档位与马身
+
+SDK `2026.12.4` 提供以下查询，插件需要配套的宿主运行时。
+
+- `Database.SkillCourseFactor.GetTier(courseId, style, skillId)` 返回当期大赛或竞技场的技能档位。字符 `-` 表示站点标记该跑法无法发动。用 `GetSeason(skillId)` 读取站点赛季原文。
+- `Database.SkillChampionMeeting` 的 `GetBody`、`GetScore`、`GetRange` 依次查询当期或往期大赛的马身、评分和浮动区间。马身与浮动的来源见 `Meta.BodySource`，`precomputed` 表示站点预计算，`simulator` 表示模拟器计算。评分取自站点预计算数据。
+
+两组接口都使用站点跑法编号，0 逃、1 先、2 差、3 追。将 `SkillProper.StyleType` 转成站点编号时，先排除 `None` 和无效值，再将 1～4 减一。缺少记录或跑法越界时返回 `null`，数值 0 是有效结果。
+
+日服和台服的 `GameData/<lang>/` 都需要同批生成的 `skill_course_factor.br` 和 `skill_champion_meeting.br`，两个包的 `meta.sourceVersion` 和 `meta.builtAt` 必须分别一致。缺包、结构错误或混用不同批次时，数据库初始化失败。发布宿主前先更新两个语言目录中的数据包。
+
 ## 构建属性
 
 | 属性 | 默认值或作用 |
