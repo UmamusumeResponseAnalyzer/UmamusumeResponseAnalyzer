@@ -212,10 +212,13 @@ namespace UmamusumeResponseAnalyzer
 
             try
             {
-                if (courseFactor.Meta.SourceVersion != championMeeting.Meta.SourceVersion)
+                var courseMeta = courseFactor.Meta;
+                var meetingMeta = championMeeting.Meta;
+                if (courseMeta.SourceVersion != meetingMeta.SourceVersion
+                    || string.IsNullOrWhiteSpace(courseMeta.BuiltAt) || courseMeta.BuiltAt != meetingMeta.BuiltAt)
                     throw new InvalidDataException(
-                        $"{COURSE_FACTOR_FILEPATH} meta.sourceVersion={courseFactor.Meta.SourceVersion}, " +
-                        $"{CHAMPION_MEETING_FILEPATH} meta.sourceVersion={championMeeting.Meta.SourceVersion}");
+                        $"{COURSE_FACTOR_FILEPATH} meta.sourceVersion={courseMeta.SourceVersion}, meta.builtAt={courseMeta.BuiltAt}, " +
+                        $"{CHAMPION_MEETING_FILEPATH} meta.sourceVersion={meetingMeta.SourceVersion}, meta.builtAt={meetingMeta.BuiltAt}");
 
                 var unknownSkillUpgradeConditions = talentSkill.Values
                     .SelectMany(x => x)

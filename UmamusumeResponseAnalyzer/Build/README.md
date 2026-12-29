@@ -33,7 +33,7 @@ SDK `2026.12.4` 提供以下查询，插件需要配套的宿主运行时。
 
 两组接口都使用站点跑法编号，0 逃、1 先、2 差、3 追。将 `SkillProper.StyleType` 转成站点编号时，先排除 `None` 和无效值，再将 1～4 减一。缺少记录或跑法越界时返回 `null`，数值 0 是有效结果。
 
-日服和台服的 `GameData/<lang>/` 都需要同一来源版本的 `skill_course_factor.br` 和 `skill_champion_meeting.br`。缺包、结构错误或版本不一致时，数据库初始化失败。发布宿主前先更新两个语言目录中的数据包。
+日服和台服的 `GameData/<lang>/` 都需要同批生成的 `skill_course_factor.br` 和 `skill_champion_meeting.br`，两个包的 `meta.sourceVersion` 和 `meta.builtAt` 必须分别一致。缺包、结构错误或混用不同批次时，数据库初始化失败。发布宿主前先更新两个语言目录中的数据包。
 
 ## 构建属性
 
